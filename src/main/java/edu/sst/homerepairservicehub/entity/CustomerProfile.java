@@ -10,6 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import org.hibernate.annotations.BatchSize;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,8 +18,12 @@ import java.util.List;
 /**
  * A customer who raises repair requests. The description holds a general
  * service area only (no private address), and the tags name that area.
+ * <p>
+ * {@code @BatchSize} on the class lets Hibernate load the owners of a page of
+ * repair requests in one query instead of one query per request.
  */
 @Entity
+@BatchSize(size = 50)
 @Table(name = "customer_profiles",
         uniqueConstraints = @UniqueConstraint(name = "uk_customer_profiles_email", columnNames = "email"))
 public class CustomerProfile {
@@ -37,7 +42,9 @@ public class CustomerProfile {
     @Column(nullable = false, length = 500)
     private String description;
 
+    /** Batch-loaded, so listing N profiles costs 2 queries rather than N + 1. */
     @ElementCollection
+    @BatchSize(size = 50)
     @CollectionTable(name = "customer_profile_tags",
             joinColumns = @JoinColumn(name = "customer_profile_id"))
     @Column(name = "tag", nullable = false, length = 50)

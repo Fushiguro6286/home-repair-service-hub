@@ -12,6 +12,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.BatchSize;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,7 +35,9 @@ public class RepairRequest {
     @Column(nullable = false, length = 1000)
     private String description;
 
+    /** Batch-loaded, so listing N requests does not run one tag query per request. */
     @ElementCollection
+    @BatchSize(size = 50)
     @CollectionTable(name = "repair_request_tags",
             joinColumns = @JoinColumn(name = "repair_request_id"))
     @Column(name = "tag", nullable = false, length = 50)
