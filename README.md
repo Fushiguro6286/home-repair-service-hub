@@ -1,5 +1,7 @@
 # Home Repair Service Hub: Spring Boot Lab 02
 
+[![CI](https://github.com/Fushiguro6286/home-repair-service-hub/actions/workflows/ci.yml/badge.svg)](https://github.com/Fushiguro6286/home-repair-service-hub/actions/workflows/ci.yml)
+
 A REST API for **customer profiles** and the **repair requests** they raise. Every repair request belongs to the customer who requested it.
 
 - **Modules:** `CustomerProfile` (the profile) and `RepairRequest` (the listing). Each module has a REST controller, a service and a JPA repository.
@@ -65,7 +67,7 @@ The API listens on `http://localhost:8080`.
 ./mvnw test
 ```
 
-The tests use an **in-memory H2 database** (`src/test/resources/application.properties`), so they need no PostgreSQL. They start the full application and call the endpoints through MockMvc.
+The tests use an **in-memory H2 database** (`src/test/resources/application.properties`), so they need no PostgreSQL. `HomeRepairServiceHubApplicationTests` starts the full application and calls the endpoints through MockMvc. `TagsTest` unit-tests the tag rules. GitHub Actions (`.github/workflows/ci.yml`) runs `./mvnw verify` on every push to `main` and on every pull request.
 
 ---
 
@@ -248,7 +250,19 @@ All checks pass on 2026-12-16.
 
 ### Automated tests (`./mvnw test`, H2)
 
-`HomeRepairServiceHubApplicationTests`: **5 tests, 0 failures**. They cover the lab walkthrough, whole-tag and case-insensitive search with no duplicates, PUT vs PATCH with explicit null, owner and field preservation on PATCH, and the 400, 404 and 409 cases.
+**11 tests, 0 failures.**
+
+- `HomeRepairServiceHubApplicationTests` (5 integration tests): the lab walkthrough, whole-tag and case-insensitive search with no duplicates, PUT vs PATCH with explicit null, owner and field preservation on PATCH, and the 400, 404 and 409 cases.
+- `TagsTest` (6 unit tests): trimming, case-insensitive de-duplication that keeps the first spelling and order, null handling, and the 400 for a blank search tag.
+
+### Query count
+
+Tag collections and owners are batch-loaded (`@BatchSize`), so the list endpoints run a fixed number of queries however many rows there are. This was measured with SQL logging against PostgreSQL, with 3 profiles and 2 requests:
+
+| Endpoint | Before | After |
+|---|---|---|
+| `GET /api/profiles` | 4 SELECTs (1 + one per profile) | 2 |
+| `GET /api/listings` | 5 SELECTs (1 + tags and owner per request) | 3 |
 
 ### Against PostgreSQL 19 (packaged jar, `scripts/verify.sh`)
 
